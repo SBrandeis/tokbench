@@ -1,0 +1,72 @@
+[package]
+name = "tokbench-pipeline-base"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "tokbench engine: the pipeline adapter at a second tokenizers revision, the base of an A/B."
+
+# Same adapter and features as engines/pipeline, at the base revision of an A/B.
+# hf-jobs/pin_pipeline.py rewrites the revision in both.
+[dependencies]
+tokbench-core.workspace = true
+serde_json.workspace = true
+
+# tokenizers main, pinned EXACTLY (`=`): a caret requirement on a
+# prerelease would let `cargo update` move to the next rc, and every number this
+# engine reports changes with the library. The previous pin, `branch =
+# "poc/target-encode"`, let this engine silently keep measuring a decode path
+# that the branch had since replaced.
+#
+# Repinning from the #2279 POC to rc0 is not a version bump, it is a different
+# engine: the legacy `tk_encode::Tokenizer` no longer exists, so the adapter is
+# rewritten around `PipelineTokenizer`. Every number this engine reports —
+# encode as well as decode — is re-baselined by that change.
+#
+# tk-encode is edition 2024, so this engine needs a recent toolchain; the rest
+# of the workspace does not.
+tk-encode = { git = "https://github.com/huggingface/tokenizers", rev = "f983c28ad8afb34f7979585a846e181600c4a132", package = "tk-encode", default-features = false, features = [
+  "parallelism",
+  "normalizers",
+  "unicode-scripts",
+  "bpe",
+  "unigram",
+  "wordpiece",
+  "wordlevel",
+] }
+
+# The reader. tk-encode has no `Tokenizer::from_file`: building a `Tokenizer`
+# from a `tokenizer.json` is this crate's whole job, and it links no serde.
+#
+# `parallelism` IS enabled, on both crates, and that is a reversal worth stating.
+# It used to be off so the headline stayed a single-thread number. But the scaling
+# sweep now drives each engine's own pool (see `core::measure_scaling`), and an
+# engine compiled without its pool can only be threaded from outside -- which is
+# the measurement bug this engine existed to avoid.
+#
+# The headline single-text number is unaffected: `encode_flat` requires
+# `documents.len() > 1`, so one document is never fanned out however many
+# threads the pool has. `Info::internally_parallel` is reported from the thread
+# count actually set, not hardcoded.
+#
+# `fancy-regex` is the fallback for a `Split` pattern bitcannon has no built-in
+# scanner for (Qwen3.5/Qwen4's `[\p{L}\p{M}]+`, for one). Without it such a
+# config loads and then fails every encode. The Python bindings enable it, so
+# this measures what their users run.
+tk-serialize = { git = "https://github.com/huggingface/tokenizers", rev = "f983c28ad8afb34f7979585a846e181600c4a132", package = "tk-serialize", default-features = false, features = [
+  "fancy-regex",
+  "parallelism",
+  "deserialize",
+  "normalizers",
+  "unicode-scripts",
+  "bpe",
+  "unigram",
+  "wordpiece",
+  "wordlevel",
+] }
+
+# The upgrade pass. Every `tokenizer.json` in `data/models` is still version
+# 1.0, and the v1 reader is canonical-only (`version: "2.0"`) by design, so a
+# legacy config has to go through here first. This is exactly what upstream's
+# own `tk-serialize` benches do, and it runs at load time, outside the timer.
+tk-convert = { git = "https://github.com/huggingface/tokenizers", rev = "f983c28ad8afb34f7979585a846e181600c4a132", package = "tk-convert" }

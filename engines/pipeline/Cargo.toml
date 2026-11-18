@@ -4,13 +4,13 @@ version = "0.1.0"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "tokbench engine: the HuggingFace v1 pipeline (tk-encode + tk-serialize, tokenizers 1.0.0-rc.6)."
+description = "tokbench engine: the HuggingFace v1 pipeline (tk-encode + tk-serialize, tokenizers main)."
 
 [dependencies]
 tokbench-core.workspace = true
 serde_json.workspace = true
 
-# tokenizers 1.0.0-rc.6, pinned EXACTLY (`=`): a caret requirement on a
+# tokenizers main, pinned EXACTLY (`=`): a caret requirement on a
 # prerelease would let `cargo update` move to the next rc, and every number this
 # engine reports changes with the library. The previous pin, `branch =
 # "poc/target-encode"`, let this engine silently keep measuring a decode path
@@ -23,7 +23,7 @@ serde_json.workspace = true
 #
 # tk-encode is edition 2024, so this engine needs a recent toolchain; the rest
 # of the workspace does not.
-tk-encode = { version = "=0.1.0-rc.6", package = "tk-encode", default-features = false, features = [
+tk-encode = { git = "https://github.com/huggingface/tokenizers", rev = "18e28e75469e4da5ae7abb1de672a5060227b0a2", package = "tk-encode", default-features = false, features = [
   "parallelism",
   "normalizers",
   "unicode-scripts",
@@ -51,7 +51,7 @@ tk-encode = { version = "=0.1.0-rc.6", package = "tk-encode", default-features =
 # scanner for (Qwen3.5/Qwen4's `[\p{L}\p{M}]+`, for one). Without it such a
 # config loads and then fails every encode. The Python bindings enable it, so
 # this measures what their users run.
-tk-serialize = { version = "=0.1.0-rc.6", package = "tk-serialize", default-features = false, features = [
+tk-serialize = { git = "https://github.com/huggingface/tokenizers", rev = "18e28e75469e4da5ae7abb1de672a5060227b0a2", package = "tk-serialize", default-features = false, features = [
   "fancy-regex",
   "parallelism",
   "deserialize",
@@ -67,4 +67,4 @@ tk-serialize = { version = "=0.1.0-rc.6", package = "tk-serialize", default-feat
 # 1.0, and the v1 reader is canonical-only (`version: "2.0"`) by design, so a
 # legacy config has to go through here first. This is exactly what upstream's
 # own `tk-serialize` benches do, and it runs at load time, outside the timer.
-tk-convert = { version = "=0.1.0-rc.6", package = "tk-convert" }
+tk-convert = { git = "https://github.com/huggingface/tokenizers", rev = "18e28e75469e4da5ae7abb1de672a5060227b0a2", package = "tk-convert" }
