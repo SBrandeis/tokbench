@@ -6,7 +6,7 @@ apt-get update -qq >/dev/null && apt-get install -y -qq git curl build-essential
 curl -sSf https://sh.rustup.rs | sh -s -- -y -q --profile minimal >/dev/null 2>&1
 . $HOME/.cargo/env
 pip install -q huggingface_hub >/dev/null 2>&1
-echo "== cpu"; grep -m1 "model name" /proc/cpuinfo; nproc; grep -m1 flags /proc/cpuinfo | grep -o 'avx512f\|aes\|bmi2' | sort -u | tr '\n' ' '; echo
+echo "== cpu"; grep -m1 "model name" /proc/cpuinfo; grep -m1 microcode /proc/cpuinfo; uname -r; hostname; cat /sys/fs/cgroup/cpu.max 2>/dev/null; nproc; grep -m1 flags /proc/cpuinfo | grep -o 'avx512f\|aes\|bmi2' | sort -u | tr '\n' ' '; echo
 if [ -n "$PERF" ]; then apt-get install -y -qq linux-perf >/dev/null 2>&1; P=$(ls /usr/bin/perf* 2>/dev/null | head -1); echo "perf=$P"; $P stat -e cycles,instructions,branch-misses true 2>&1 | tail -8; fi
 W=/work; mkdir -p $W/data && cd $W
 git clone -q --filter=blob:none https://github.com/huggingface/tokenizers tkrepo
@@ -41,7 +41,7 @@ for r in $(seq 1 ${ROUNDS:-3}); do
     n=${kv%%=*}; s=${kv#*=}; e=""; case $s in *:*) e=$(echo ${s#*:} | tr ',' ' ');; esac; s=${s%%:*}; f=""; case $s in *%*) f=${s#*%}; s=${s%%%*};; esac
     for m in $MODELS; do
       files=""; for c in $CORPORA; do files="$files $W/data/fixtures/$c.txt"; done
-      env $e $W/b_${s}_$f/harness/target/release/bpe-perf $W/data/models/$m/tokenizer.json $files --reps ${REPS:-11} | sed "s/^/R$r $n /" >> $W/res.txt
+      env $e taskset -c ${PIN_CPU:-2} $W/b_${s}_$f/harness/target/release/bpe-perf $W/data/models/$m/tokenizer.json $files --reps ${REPS:-11} | sed "s/^/R$r $n /" >> $W/res.txt
     done
   done
 done
