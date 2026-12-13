@@ -14,3 +14,6 @@ package_sizes.json
 .DS_Store
 __pycache__/
 node_modules/
+bpe-perf/tk
+bpe-perf/harness/target
+bpe-perf/harness/Cargo.lock

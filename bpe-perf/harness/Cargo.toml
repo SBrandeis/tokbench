@@ -1,0 +1,19 @@
+[package]
+name = "bpe-perf"
+version = "0.1.0"
+edition = "2021"
+description = "A/B harness for tokenizers 1.0 BPE encode throughput (tokbench protocol, one engine)."
+
+# Standalone: not a member of the tokbench workspace. `tk` is a symlink (or checkout) of
+# huggingface/tokenizers at the revision under test, so the same harness builds any revision.
+[workspace]
+
+[dependencies]
+tokenizers = { path = "../tk/tokenizers", default-features = false, features = ["bpe", "normalizers", "convert", "serialize", "unicode-scripts"] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+debug = 1
+panic = "unwind"
