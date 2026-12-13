@@ -9,6 +9,7 @@ from collections import defaultdict
 
 d, base = sys.argv[1], sys.argv[2]
 cells = defaultdict(lambda: defaultdict(list))  # variant -> (model, corpus) -> [ns/B per round]
+hashes = defaultdict(dict)  # variant -> (model, corpus) -> set of id hashes
 unverified = []
 for path in sorted(glob.glob(os.path.join(d, "*.r*.json"))):
     variant = os.path.basename(path).rsplit(".r", 1)[0]
@@ -20,7 +21,10 @@ for path in sorted(glob.glob(os.path.join(d, "*.r*.json"))):
             if r.get("verified") is False:
                 unverified.append((variant, m["model"], m["corpus"]))
             cells[variant][(m["model"], m["corpus"])].append(r["ns_per_byte"])
+            hashes[variant].setdefault((m["model"], m["corpus"]), set()).add(r["ids_hash"])
 print("unverified:", sorted(set(unverified)) or "none")
+diverged = [(v, k) for v in hashes for k, h in hashes[v].items() if h != hashes[base].get(k)]
+print("id hash differs from", base + ":", sorted(diverged) or "none")
 models = sorted({k[0] for k in cells[base]})
 variants = [base] + sorted(v for v in cells if v != base)
 med = {v: {k: st.median(x) for k, x in cells[v].items()} for v in variants}

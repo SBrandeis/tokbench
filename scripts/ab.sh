@@ -29,7 +29,11 @@ for ((r = 0; r < ROUNDS; r++)); do
   for ((i = 0; i < n; i++)); do
     name=${names[$(((i + r) % n))]}
     echo "== round $r: $name"
-    taskset -c "$CORE" "bin/$name" --engine tokenizers-main --reps "${AB_REPS:-5}" --no-memory \
+    # Round 0 also runs the reference engine, so every variant is verified once; later rounds
+    # time only the variant. The report also checks every round's id hash against the baseline.
+    engines="--engine tokenizers-main"
+    ((r == 0)) && engines="--engine hf-tokenizers $engines"
+    taskset -c "$CORE" "bin/$name" $engines --reps "${AB_REPS:-5}" --no-memory \
       --out "results/$name.r$r.json" ${AB_ARGS:-} > "results/$name.r$r.log" 2>&1
   done
 done
