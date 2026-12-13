@@ -2387,7 +2387,6 @@ dependencies = [
  "ahash",
  "bitcannon",
  "dary_heap",
- "libc",
  "log",
  "memchr",
  "ptr_hash",
