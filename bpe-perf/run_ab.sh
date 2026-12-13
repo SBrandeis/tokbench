@@ -15,8 +15,8 @@ R=hf-internal-testing/tokenizers-test-data
 for m in $MODELS; do hf download $R models/$m/tokenizer.json --repo-type dataset --local-dir $W/data >/dev/null; done
 for c in $CORPORA; do hf download $R fixtures/$c.txt --repo-type dataset --local-dir $W/data >/dev/null; done
 # REVS entries: name=sha or name=sha:K=V,K2=V (env knobs for that variant; same sha shares a build)
-# REVS entries: name=sha[%flags][:K=V,...]; flags: v3 | v3pgo | native | pgo (same sha%flags shares a build)
-flagsfor() { case $1 in v3*) echo "-C target-cpu=x86-64-v3 -C target-feature=+aes";; native*) echo "-C target-cpu=native";; *) echo "";; esac; }
+# REVS entries: name=sha[%flags][:K=V,...]; flags: '+'-joined tokens v3, native, pgo, heap, stdsort (same sha%flags shares a build)
+flagsfor() { r=""; for t in $(echo "$1" | tr '+' ' '); do case $t in v3) r="$r -C target-cpu=x86-64-v3 -C target-feature=+aes";; native) r="$r -C target-cpu=native";; heap) r="$r --cfg tk_heap_hot";; stdsort) r="$r --cfg tk_std_sort";; esac; done; echo "$r"; }
 PD=""
 for kv in $REVS; do
   n=${kv%%=*}; s=${kv#*=}; s=${s%%:*}; f=""; case $s in *%*) f=${s#*%}; s=${s%%%*};; esac
@@ -24,7 +24,7 @@ for kv in $REVS; do
   mkdir -p $b; cp -r /job/harness $b/harness
   git -C tkrepo worktree add -q --detach $b/tk $s 2>/dev/null || cp -r $(git -C tkrepo worktree list | awk -v s=$s '$0 ~ s {print $1; exit}')/. $b/tk
   RF="$RUSTFLAGS_EXTRA $(flagsfor $f)"
-  case $f in *pgo)
+  case $f in *pgo*)
     [ -z "$PD" ] && { rustup component add llvm-tools-preview >/dev/null 2>&1; PD=$(ls $(rustc --print sysroot)/lib/rustlib/*/bin/llvm-profdata); }
     (cd $b/harness && RUSTFLAGS="$RF -Cprofile-generate=$b/pgo" cargo build -q --release 2>&1 | tail -30) || { echo "BUILD FAILED $s"; exit 1; }
     for m in $MODELS; do $b/harness/target/release/bpe-perf $W/data/models/$m/tokenizer.json $(for c in $CORPORA; do echo $W/data/fixtures/$c.txt; done) --reps 3 >/dev/null; done
