@@ -46,4 +46,15 @@ for r in $(seq 1 ${ROUNDS:-3}); do
   done
 done
 python3 /job/summarize.py $W/res.txt
+if [ -n "$PERF" ] && [ -n "$P" ]; then
+  EV=${PERF_EVENTS:-cycles,instructions,branch-misses,L1-icache-load-misses,L1-dcache-load-misses,LLC-load-misses,dTLB-load-misses,iTLB-load-misses}
+  for kv in $REVS; do
+    n=${kv%%=*}; s=${kv#*=}; e=""; case $s in *:*) e=$(echo ${s#*:} | tr ',' ' ');; esac; s=${s%%:*}; f=""; case $s in *%*) f=${s#*%}; s=${s%%%*};; esac
+    for m in $MODELS; do for c in ${PERF_CORPORA:-$CORPORA}; do
+      echo "== perf $n $m $c"
+      env $e $P stat -x, -e $EV $W/b_${s}_$f/harness/target/release/bpe-perf $W/data/models/$m/tokenizer.json $W/data/fixtures/$c.txt --reps ${REPS:-11} 2>&1 >/dev/null | awk -F, '{print "  " $3, $1}'
+      [ -n "$TOPDOWN" ] && env $e $P stat --topdown $W/b_${s}_$f/harness/target/release/bpe-perf $W/data/models/$m/tokenizer.json $W/data/fixtures/$c.txt --reps ${REPS:-11} 2>&1 >/dev/null | grep -v "^$" | tail -6
+    done; done
+  done
+fi
 echo "== done"
