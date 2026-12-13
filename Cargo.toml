@@ -9,6 +9,7 @@ members = [
     "binsize",
     "engines/hf-tokenizers",
     "engines/pipeline",
+    "engines/tokenizers-main",
     "engines/kitoken",
     "engines/fastokens",
     "engines/tokie",

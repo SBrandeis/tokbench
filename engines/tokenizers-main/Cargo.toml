@@ -1,0 +1,13 @@
+[package]
+name = "tokbench-tokenizers-main"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "tokbench engine: HuggingFace tokenizers 1.0 from a local checkout (TOKENIZERS_DIR), for before/after perf work."
+
+[dependencies]
+tokbench-core.workspace = true
+# A sibling checkout of huggingface/tokenizers. Not a release: this engine exists to A/B
+# work-in-progress commits, so `version` in `info()` reports the git rev it was built from.
+tokenizers = { path = "../../../tokenizers/tokenizers", default-features = false, features = ["bpe", "unigram", "wordpiece", "wordlevel", "normalizers", "unicode-scripts", "convert"] }
