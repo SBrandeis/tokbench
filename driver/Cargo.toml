@@ -15,6 +15,10 @@ serde_json.workspace = true
 clap = { version = "4", features = ["derive"] }
 regex = "1"
 open = "5"
+# Opt-in global allocators, for measuring allocator sensitivity. Off by default: the
+# allocator applies to every engine in the process, so it is an axis of the run, not of an engine.
+mimalloc = { version = "0.1", optional = true, default-features = false }
+tikv-jemallocator = { version = "0.6", optional = true }
 
 # Every engine is optional. The workspace must build on a machine with no
 # system libraries installed, so only the reference engine is on by default;
@@ -41,6 +45,8 @@ tokbench-executorch = { path = "../engines/executorch", optional = true }
 # (engines/*/run.py, run.mjs) — see python/harness.py.
 
 [features]
+alloc-mimalloc = ["dep:mimalloc"]
+alloc-jemalloc = ["dep:tikv-jemallocator"]
 # The reference engine is the correctness oracle for every other cell, so a
 # build without it can measure throughput but cannot verify it.
 default = ["hf-tokenizers"]

@@ -16,6 +16,24 @@
 
 mod registry;
 
+#[cfg(all(feature = "alloc-mimalloc", feature = "alloc-jemalloc"))]
+compile_error!("pick one of alloc-mimalloc / alloc-jemalloc");
+#[cfg(feature = "alloc-mimalloc")]
+#[global_allocator]
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+#[cfg(feature = "alloc-jemalloc")]
+#[global_allocator]
+static GLOBAL: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
+
+/// Which global allocator this binary was built with, recorded in the results.
+const ALLOCATOR: &str = if cfg!(feature = "alloc-mimalloc") {
+    "mimalloc"
+} else if cfg!(feature = "alloc-jemalloc") {
+    "jemalloc"
+} else {
+    "system"
+};
+
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -123,6 +141,8 @@ struct DatasetMetadata {
     model: String,
     reps: usize,
     warmup: bool,
+    #[serde(default)]
+    allocator: String,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
@@ -585,6 +605,7 @@ fn main() -> Result<()> {
                     model: model_name.clone(),
                     reps: args.reps,
                     warmup: !args.no_warmup,
+                    allocator: ALLOCATOR.to_string(),
                 },
                 results,
             });
