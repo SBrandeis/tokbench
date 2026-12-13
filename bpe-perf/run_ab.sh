@@ -16,7 +16,7 @@ for m in $MODELS; do hf download $R models/$m/tokenizer.json --repo-type dataset
 for c in $CORPORA; do hf download $R fixtures/$c.txt --repo-type dataset --local-dir $W/data >/dev/null; done
 # REVS entries: name=sha or name=sha:K=V,K2=V (env knobs for that variant; same sha shares a build)
 # REVS entries: name=sha[%flags][:K=V,...]; flags: '+'-joined tokens v3, native, pgo, heap, stdsort (same sha%flags shares a build)
-flagsfor() { r=""; for t in $(echo "$1" | tr '+' ' '); do case $t in v3) r="$r -C target-cpu=x86-64-v3 -C target-feature=+aes";; native) r="$r -C target-cpu=native";; heap) r="$r --cfg tk_heap_hot";; stdsort) r="$r --cfg tk_std_sort";; esac; done; echo "$r"; }
+flagsfor() { r=""; for t in $(echo "$1" | tr '+' ' '); do case $t in v3) r="$r -C target-cpu=x86-64-v3 -C target-feature=+aes";; native) r="$r -C target-cpu=native";; heap) r="$r --cfg tk_heap_hot";; stdsort) r="$r --cfg tk_std_sort";; cfg_*) r="$r --cfg tk_${t#cfg_}";; esac; done; echo "$r"; }
 PD=""
 for kv in $REVS; do
   n=${kv%%=*}; s=${kv#*=}; s=${s%%:*}; f=""; case $s in *%*) f=${s#*%}; s=${s%%%*};; esac
