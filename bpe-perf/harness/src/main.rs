@@ -48,6 +48,40 @@ fn main() {
         i += 1;
     }
     let model_path = &pos[0];
+    if std::env::var("DIFF").is_ok() {
+        // SAFETY: single-threaded at this point.
+        unsafe { std::env::set_var("TK_SPLIT", "0") };
+        let a = tokenizers::from_file(model_path).unwrap();
+        unsafe { std::env::set_var("TK_SPLIT", "1") };
+        let b = tokenizers::from_file(model_path).unwrap();
+        let o = EncodeOptions::no_specials();
+        if let Ok(words) = std::env::var("WORDS") {
+            for w in words.split('|') {
+                let mut x = Vec::new();
+                a.encode_into(w, &o, &mut x).unwrap();
+                let tx: Vec<String> = x.iter().map(|t| format!("{:?}", a.id_to_token(t.id()).unwrap_or_default())).collect();
+                println!("{w:?} -> {}", tx.join(" "));
+            }
+            return;
+        }
+        let text = std::fs::read_to_string(&pos[1]).unwrap();
+        let mut shown = 0;
+        for line in text.lines() {
+            for w in [line] {
+                let (mut x, mut y) = (Vec::new(), Vec::new());
+                a.encode_into(w, &o, &mut x).unwrap();
+                b.encode_into(w, &o, &mut y).unwrap();
+                if x != y {
+                    let tx: Vec<String> = x.iter().map(|t| format!("{:?}", a.id_to_token(t.id()).unwrap_or_default())).collect();
+                    let ty: Vec<String> = y.iter().map(|t| format!("{:?}", b.id_to_token(t.id()).unwrap_or_default())).collect();
+                    println!("WORD {w:?}\n  nosplit {}\n  split   {}", tx.join(" "), ty.join(" "));
+                    shown += 1;
+                    if shown > 4 { return; }
+                }
+            }
+        }
+        return;
+    }
     let t0 = Instant::now();
     let tok = tokenizers::from_file(model_path).expect("load");
     let load_ms = t0.elapsed().as_secs_f64() * 1e3;
@@ -84,6 +118,7 @@ fn main() {
             tok.encode_into(c, &opts, &mut out).unwrap();
         }
         let mut rates = Vec::new();
+        let (mut tb, mut tt) = (0usize, 0f64);
         for r in 0..reps {
             let s = slice(r + 1);
             let b: usize = s.iter().map(|c| c.len()).sum();
@@ -93,7 +128,10 @@ fn main() {
                 tok.encode_into(c, &opts, &mut out).unwrap();
                 std::hint::black_box(&out);
             }
-            rates.push(b as f64 / t.elapsed().as_secs_f64() / 1e6);
+            let e = t.elapsed().as_secs_f64();
+            tb += b;
+            tt += e;
+            rates.push(b as f64 / e / 1e6);
         }
         rates.sort_by(|a, b| a.partial_cmp(b).unwrap());
         // verification over the whole corpus with a FRESH tokenizer state is not possible through
@@ -107,8 +145,8 @@ fn main() {
             fnv(&mut h, &out);
         }
         println!(
-            "{model} {cname} {:.2} {:.2} {:.2} tokens={ntok} hash={h:016x} load_ms={load_ms:.0} bytes={}",
-            rates[rates.len() / 2], rates[0], rates[rates.len() - 1],
+            "{model} {cname} {:.2} {:.2} {:.2} agg={:.2} tokens={ntok} hash={h:016x} load_ms={load_ms:.0} bytes={}",
+            rates[rates.len() / 2], rates[0], rates[rates.len() - 1], tb as f64 / tt / 1e6,
             chunks.iter().map(|c| c.len()).sum::<usize>()
         );
     }

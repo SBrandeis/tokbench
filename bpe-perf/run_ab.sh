@@ -7,27 +7,43 @@ curl -sSf https://sh.rustup.rs | sh -s -- -y -q --profile minimal >/dev/null 2>&
 . $HOME/.cargo/env
 pip install -q huggingface_hub >/dev/null 2>&1
 echo "== cpu"; grep -m1 "model name" /proc/cpuinfo; nproc; grep -m1 flags /proc/cpuinfo | grep -o 'avx512f\|aes\|bmi2' | sort -u | tr '\n' ' '; echo
+if [ -n "$PERF" ]; then apt-get install -y -qq linux-perf >/dev/null 2>&1; P=$(ls /usr/bin/perf* 2>/dev/null | head -1); echo "perf=$P"; $P stat -e cycles,instructions,branch-misses true 2>&1 | tail -8; fi
 W=/work; mkdir -p $W/data && cd $W
-git clone -q --filter=blob:none https://github.com/sbrandeis/tokbench -b ${TB_BRANCH:-claude/amazing-newton-2687mj} tb
 git clone -q --filter=blob:none https://github.com/huggingface/tokenizers tkrepo
-cd tkrepo; git fetch -q origin ${TK_FETCH:-claude/amazing-newton-2687mj} || true; cd ..
+cd tkrepo; git fetch -q origin claude/amazing-newton-2687mj; cd ..
 R=hf-internal-testing/tokenizers-test-data
 for m in $MODELS; do hf download $R models/$m/tokenizer.json --repo-type dataset --local-dir $W/data >/dev/null; done
 for c in $CORPORA; do hf download $R fixtures/$c.txt --repo-type dataset --local-dir $W/data >/dev/null; done
+# REVS entries: name=sha or name=sha:K=V,K2=V (env knobs for that variant; same sha shares a build)
+# REVS entries: name=sha[%flags][:K=V,...]; flags: v3 | v3pgo | native | pgo (same sha%flags shares a build)
+flagsfor() { case $1 in v3*) echo "-C target-cpu=x86-64-v3 -C target-feature=+aes";; native*) echo "-C target-cpu=native";; *) echo "";; esac; }
+PD=""
 for kv in $REVS; do
-  n=${kv%%=*}; s=${kv#*=}
-  rm -rf $W/b_$n; mkdir -p $W/b_$n; cp -r tb/bpe-perf/harness $W/b_$n/harness
-  git -C tkrepo worktree add -q --detach $W/b_$n/tk $s
-  (cd $W/b_$n/harness && RUSTFLAGS="$RUSTFLAGS_EXTRA" cargo build -q --release 2>&1 | tail -3)
+  n=${kv%%=*}; s=${kv#*=}; s=${s%%:*}; f=""; case $s in *%*) f=${s#*%}; s=${s%%%*};; esac
+  b=$W/b_${s}_$f; [ -d $b ] && continue
+  mkdir -p $b; cp -r /job/harness $b/harness
+  git -C tkrepo worktree add -q --detach $b/tk $s 2>/dev/null || cp -r $(git -C tkrepo worktree list | awk -v s=$s '$0 ~ s {print $1; exit}')/. $b/tk
+  RF="$RUSTFLAGS_EXTRA $(flagsfor $f)"
+  case $f in *pgo)
+    [ -z "$PD" ] && { rustup component add llvm-tools-preview >/dev/null 2>&1; PD=$(ls $(rustc --print sysroot)/lib/rustlib/*/bin/llvm-profdata); }
+    (cd $b/harness && RUSTFLAGS="$RF -Cprofile-generate=$b/pgo" cargo build -q --release 2>&1 | tail -30) || { echo "BUILD FAILED $s"; exit 1; }
+    for m in $MODELS; do $b/harness/target/release/bpe-perf $W/data/models/$m/tokenizer.json $(for c in $CORPORA; do echo $W/data/fixtures/$c.txt; done) --reps 3 >/dev/null; done
+    $PD merge -o $b/merged.profdata $b/pgo/*.profraw
+    touch $b/harness/src/main.rs
+    RF="$RF -Cprofile-use=$b/merged.profdata";;
+  esac
+  (cd $b/harness && RUSTFLAGS="$RF" cargo build -q --release 2>&1 | tail -30; test -x target/release/bpe-perf) || { echo "BUILD FAILED $s"; exit 1; }
 done
-echo "== results (MB/s median min max)"
+echo "== results (MB/s median min max)" > /dev/null
+: > $W/res.txt
 for r in $(seq 1 ${ROUNDS:-3}); do
   for kv in $REVS; do
-    n=${kv%%=*}
+    n=${kv%%=*}; s=${kv#*=}; e=""; case $s in *:*) e=$(echo ${s#*:} | tr ',' ' ');; esac; s=${s%%:*}; f=""; case $s in *%*) f=${s#*%}; s=${s%%%*};; esac
     for m in $MODELS; do
       files=""; for c in $CORPORA; do files="$files $W/data/fixtures/$c.txt"; done
-      $W/b_$n/harness/target/release/bpe-perf $W/data/models/$m/tokenizer.json $files --reps ${REPS:-11} | sed "s/^/R$r $n /"
+      env $e $W/b_${s}_$f/harness/target/release/bpe-perf $W/data/models/$m/tokenizer.json $files --reps ${REPS:-11} | sed "s/^/R$r $n /" >> $W/res.txt
     done
   done
 done
+python3 /job/summarize.py $W/res.txt
 echo "== done"
