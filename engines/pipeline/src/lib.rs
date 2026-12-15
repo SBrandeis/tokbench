@@ -76,10 +76,10 @@ impl Engine for Adapter {
     fn info(&self) -> Info {
         Info {
             name: self.name,
-            version: "tk-encode 0.1.0-rc.6 (tokenizers 1.0.0-rc.6)",
+            version: "tk-encode 0.1.0 (tokenizers 1.0.0)",
             lang: "rust",
             class: Class::Native,
-            url: "https://github.com/huggingface/tokenizers/tree/v1.0.0-rc.6",
+            url: "https://github.com/huggingface/tokenizers/tree/v1.0.0",
             also_computes: "",
             internally_parallel: self.threads > 1,
         }

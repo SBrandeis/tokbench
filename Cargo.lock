@@ -173,9 +173,9 @@ checksum = "5e764a1d40d510daf35e07be9eb06e75770908c27d411ee6c92109c9840eaaf7"
 
 [[package]]
 name = "bitcannon"
-version = "0.1.0-rc.6"
+version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "39caf63958cfc91b84d3509061df81000236c2d8a3e635660a50087f197656ff"
+checksum = "be0f21c07d0f0b2ccde93cff186bfdb82de6af8847452af3025fd7f791b7f486"
 
 [[package]]
 name = "bitflags"
@@ -2453,9 +2453,9 @@ checksum = "1f3ccbac311fea05f86f61904b462b55fb3df8837a366dfc601a0161d0532f20"
 
 [[package]]
 name = "tk-convert"
-version = "0.1.0-rc.6"
+version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e593e3f6e534aa748579ee580bd5703e2e849d93a2ca2dedf7273bc00e3a604f"
+checksum = "b0b35125a9d83bcef3a72b7ff182e87c8cf84e9cdd039579d693adb578d8a72f"
 dependencies = [
  "bitcannon",
  "serde_json",
@@ -2464,9 +2464,9 @@ dependencies = [
 
 [[package]]
 name = "tk-encode"
-version = "0.1.0-rc.6"
+version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ff7368fff616fc4ebda81b2b0e0427bd69c250c2feae01e470b4678c7a8c7568"
+checksum = "68b947685d2d85f167aa73e0b6f3c12ad131308bf99f5bd53dadc2646fad0201"
 dependencies = [
  "ahash",
  "bitcannon",
@@ -2488,9 +2488,9 @@ dependencies = [
 
 [[package]]
 name = "tk-serialize"
-version = "0.1.0-rc.6"
+version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b1141fb0da4143474b7ef1cfd225c59d898db672f037ee6329a498e8a552ca3a"
+checksum = "cfde43c59395889b2c93eb8dacb310364e25f2b66f61a1485bcdcfe89ebeb8ca"
 dependencies = [
  "base64 0.22.1",
  "bitcannon",
@@ -2500,9 +2500,9 @@ dependencies = [
 
 [[package]]
 name = "tk-train"
-version = "0.1.0-rc.6"
+version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "642ba7e5691ab08c7f92fb047908f98a037180d375526d1a61755dca3eb95258"
+checksum = "1e26abf4328939598e4c3764380f5c9216e96ff5be0c064038a94951cd783c3b"
 dependencies = [
  "ahash",
  "log",

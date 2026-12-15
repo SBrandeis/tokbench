@@ -17,7 +17,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CURRENT_REVISION = "deaa0a23f6772735b9e18dfd6c9d63bcaf4e5175"  # v1.0.0-rc.6
+CURRENT_REVISION = "e052d36970e84c51e8e7763688c0ef089f849b52"  # v1.0.0
 INITIAL_REVISION = "0e9bb9ca3bfebcc3892173a788d5fcda9e7bf2cd"
 STABLE = "1.97.1"
 NIGHTLY = "nightly-2026-08-05"
