@@ -35,7 +35,7 @@ UA = {"User-Agent": "tokbench/0.1 (https://github.com/huggingface/tokbench)"}
 #   ("npm",    package)
 #   ("source", note)  -- vendored C/C++, no published package to weigh
 ENGINES = {
-    "hf-tokenizers":  ("crates", [("tokenizers", "0.23.1")]),
+    "hf-tokenizers":  ("crates", [("tokenizers", "1.0.0")]),
     "fastokens":      ("crates", [("fastokens", "0.3.1")]),
     "kitoken":        ("crates", [("kitoken", "0.11.0")]),
     "tokie":          ("crates", [("tokie", "0.1.4")]),

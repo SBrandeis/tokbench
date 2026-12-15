@@ -150,9 +150,9 @@ MODEL_STYLE = [("-", "o"), ("--", "s"), (":", "^"), ("-.", "D"),
 # ---------------------------------------------------------------- figure 3
 # The controlled comparison: same project, same tokenizer.json, new encode path.
 fig, axes = plt.subplots(1, 3, figsize=(17, 5.2))
-pairs = [("pipeline", "hf-tokenizers", "pipeline (#2279+#2296) vs tokenizers 0.23.1"),
+pairs = [("pipeline", "hf-tokenizers", "pipeline (#2279+#2296) vs tokenizers 1.0.0"),
          ("pipeline", "gigatoken", "pipeline vs gigatoken"),
-         ("gigatoken", "hf-tokenizers", "gigatoken vs tokenizers 0.23.1")]
+         ("gigatoken", "hf-tokenizers", "gigatoken vs tokenizers 1.0.0")]
 for ax, (a, b, title) in zip(axes, pairs):
     for m in models:
         xs, ys = [], []

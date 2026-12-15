@@ -24,7 +24,7 @@ BEGIN, END = "<!-- RESULTS:BEGIN -->", "<!-- RESULTS:END -->"
 SINGLE_MODEL = {"minbpe", "mistral-common"}
 REF = "hf-tokenizers"
 LABEL = {
-    "hf-tokenizers": 'tokenizers 0.23.1 <sub>reference</sub>',
+    "hf-tokenizers": 'tokenizers 1.0.0 <sub>reference</sub>',
     "pipeline": 'pipeline <a href="https://github.com/huggingface/tokenizers/pull/2279">#2279</a>'
                 ' + <a href="https://github.com/huggingface/tokenizers/pull/2296">#2296</a>',
     "ai-tokenizer": "ai-tokenizer <sub>JS</sub>",
