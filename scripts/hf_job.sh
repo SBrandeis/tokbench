@@ -10,6 +10,10 @@
 # Usage (inside a rust image):  bash scripts/hf_job.sh
 set -euo pipefail
 
+# A login shell resets PATH; the rust image keeps cargo here.
+export PATH="/usr/local/cargo/bin:$PATH"
+command -v cargo >/dev/null || { echo "cargo not found" >&2; exit 1; }
+
 REPO=${REPO:-https://github.com/SBrandeis/tokbench}
 BASE_REF=${BASE_REF:-fa209cc}
 HEAD_REF=${HEAD_REF:-claude/kind-brown-wgdg56}
@@ -46,8 +50,10 @@ echo "$(ls data/fixtures | wc -l) corpora, $(ls data/models | wc -l) models"
 
 echo "== build"
 for d in base head; do
-  ( cd "$W/$d" && time cargo build -q --release -p tokbench --features rust-engines )
+  cd "$W/$d"
+  time cargo build -q --release -p tokbench --features rust-engines
 done
+cd "$W"
 
 EARGS=(); for e in "${ENGINES[@]}"; do EARGS+=(--engine "$e"); done
 run() {  # $1 = checkout, $2 = output
